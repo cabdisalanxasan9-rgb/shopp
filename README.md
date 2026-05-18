@@ -115,7 +115,7 @@ Create a `.env` file with the following variables:
 MONGODB_URI=mongodb://localhost:27017/JannoFresh
 JWT_SECRET=your-super-secret-jwt-key-change-in-production
 JWT_EXPIRES_IN=7d
-NEXT_PUBLIC_API_URL=http://localhost:5000/api
+NEXT_PUBLIC_API_URL=/api
 CORS_ORIGINS=http://localhost:3000
 NODE_ENV=development
 ```

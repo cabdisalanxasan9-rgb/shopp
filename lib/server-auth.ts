@@ -122,8 +122,15 @@ export async function connectToDatabase() {
         });
     }
 
-    cache.conn = await cache.promise;
-    return cache.conn;
+    try {
+        cache.conn = await cache.promise;
+        return cache.conn;
+    } catch (error) {
+        // Allow future retries instead of keeping a permanently rejected promise.
+        cache.promise = null;
+        cache.conn = null;
+        throw error;
+    }
 }
 
 export function getAuthStorageMode(): 'mongo' | 'memory' {
@@ -359,10 +366,11 @@ function canFallbackToMemory(error: any) {
     return (
         error?.name === 'MongoServerSelectionError' ||
         error?.name === 'MongoParseError' ||
+        error?.name === 'MongooseServerSelectionError' ||
         /MONGODB_URI is not set/i.test(rawMessage) ||
         /Invalid scheme|Invalid connection string|URI malformed/i.test(rawMessage) ||
         /auth failed|Authentication failed|bad auth|password|SCRAM/i.test(rawMessage) ||
         /querySrv ENOTFOUND|getaddrinfo ENOTFOUND|DNS/i.test(rawMessage) ||
-        /ECONNREFUSED|timed out|failed to connect/i.test(rawMessage)
+        /ECONNREFUSED|timed out|failed to connect|buffering timed out|topology was destroyed|connection .* closed|client must be connected/i.test(rawMessage)
     );
 }

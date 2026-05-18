@@ -3,12 +3,19 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { Product, initialProducts } from '@/lib/products';
 
-const PRODUCTS_STORAGE_KEY = 'jannofresh:products_v4';
-const LEGACY_PRODUCTS_STORAGE_KEYS = ['jannofresh:products_v3'];
+const PRODUCTS_STORAGE_KEY = 'jannofresh:products_v5';
+const LEGACY_PRODUCTS_STORAGE_KEYS = ['jannofresh:products_v4', 'jannofresh:products_v3'];
 
 const isLocalImagePath = (image?: string) => {
     if (!image || typeof image !== 'string') return false;
     return image.startsWith('/images/') || image.startsWith('data:image/');
+};
+
+const resolveFallbackImage = () => '/images/veg-tomato.jpg';
+
+const resolveProductImage = (image: string | undefined, fallback = resolveFallbackImage()) => {
+    if (isLocalImagePath(image)) return image as string;
+    return fallback;
 };
 
 const normalizeProducts = (savedProducts: Product[]): Product[] => {
@@ -19,7 +26,7 @@ const normalizeProducts = (savedProducts: Product[]): Product[] => {
         const saved = savedById.get(defaultProduct.id);
         if (!saved) return defaultProduct;
 
-        const resolvedImage = isLocalImagePath(saved.image) ? saved.image : defaultProduct.image;
+        const resolvedImage = resolveProductImage(saved.image, defaultProduct.image);
         return {
             ...defaultProduct,
             ...saved,
@@ -28,7 +35,13 @@ const normalizeProducts = (savedProducts: Product[]): Product[] => {
     });
 
     const customProducts = savedProducts.filter((product) => !baseById.has(product.id));
-    return [...normalizedDefaults, ...customProducts];
+    return [
+        ...normalizedDefaults,
+        ...customProducts.map((product) => ({
+            ...product,
+            image: resolveProductImage(product.image),
+        })),
+    ];
 };
 
 interface ProductsContextType {
@@ -95,13 +108,13 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
     }, [products]);
 
     const addProduct = (product: Product) => {
-        setProducts(prev => [...prev, product]);
+        setProducts(prev => [...prev, { ...product, image: resolveProductImage(product.image) }]);
     };
 
     const updateProduct = (id: string, updates: Partial<Product>) => {
         setProducts(prev =>
             prev.map(product =>
-                product.id === id ? { ...product, ...updates } : product
+                product.id === id ? { ...product, ...updates, image: resolveProductImage(updates.image ?? product.image, product.image) } : product
             )
         );
     };

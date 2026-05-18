@@ -4,9 +4,9 @@ import React, { useState } from "react";
 import { Heart, Plus, Minus, ShoppingCart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
-import Image from "next/image";
 
 import { useCart } from "@/context/CartContext";
+import SafeImage from "@/components/SafeImage";
 
 interface ProductCardProps {
     id?: string;
@@ -32,15 +32,16 @@ export default function ProductCard({ id = "1", title, price, unit, image, isFav
     };
 
     return (
-        <div className="bg-card rounded-[2.5rem] p-4 flex flex-col gap-3 premium-shadow group hover:translate-y-[-4px] transition-all duration-300">
+        <div className="bg-card rounded-[2.5rem] p-4 flex flex-col gap-3 premium-shadow group hover:-translate-y-1 transition-all duration-300">
             <Link href={`/product/${id}`} className="block relative h-40 w-full rounded-3xl overflow-hidden mb-1">
-                <Image
+                <SafeImage
                     src={imageSrc}
                     alt={title}
                     fill
                     className="object-cover transition-transform duration-700 group-hover:scale-110"
                     sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
                     onError={() => setImageSrc("/images/veg-tomato.jpg")}
+                    fallbackSrc="/images/veg-tomato.jpg"
                 />
                 {/* Favorite Toggle */}
                 <button

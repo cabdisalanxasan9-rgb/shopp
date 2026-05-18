@@ -1,0 +1,1 @@
+{"ok":false,"env":{"MONGODB_URI":true,"JWT_SECRET":true,"NEXT_PUBLIC_API_URL":"/api"},"mode":"mongo","db":"disconnected","error":"Database health check failed"}

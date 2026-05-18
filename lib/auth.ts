@@ -27,8 +27,8 @@ export interface SignupCredentials {
     phone?: string;
 }
 
-// Get backend URL from environment variable
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+// Prefer internal Next.js API routes so local and deployed environments work the same.
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
 // Normalize user object (_id → id)
 function normalizeUser(user: any): User {

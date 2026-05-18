@@ -11,7 +11,7 @@ import CategoryItem from "@/components/CategoryItem";
 import ProductCard from "@/components/ProductCard";
 import { MoveRight } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
+import SafeImage from "@/components/SafeImage";
 
 export default function HomePage() {
   const router = useRouter();
@@ -54,7 +54,7 @@ export default function HomePage() {
                 🔍
               </div>
               <p className="font-bold text-foreground text-lg">No Items Found</p>
-              <p className="text-sm text-subtitle max-w-[200px]">We couldn't find any products matching "{searchQuery}"</p>
+              <p className="text-sm text-subtitle max-w-50">We couldn't find any products matching "{searchQuery}"</p>
               <button
                 onClick={() => setSearchQuery("")}
                 className="text-primary font-bold text-sm mt-2"
@@ -69,18 +69,19 @@ export default function HomePage() {
           {/* Hero Banner */}
           <section className="px-6">
             <div className="relative h-48 md:h-64 w-full rounded-[2.5rem] overflow-hidden group premium-shadow ring-1 ring-black/5">
-              <Image
+              <SafeImage
                 src="/images/hero-banner.jpg"
                 alt="Fresh farm banner"
                 fill
                 className="object-cover transition-transform duration-1000 group-hover:scale-110"
                 priority
+                fallbackSrc="/images/hero-banner.jpg"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-primary-dark/90 via-primary-dark/40 to-transparent flex flex-col justify-center px-10 md:px-16 gap-2.5">
+              <div className="absolute inset-0 bg-linear-to-r from-primary-dark/90 via-primary-dark/40 to-transparent flex flex-col justify-center px-10 md:px-16 gap-2.5">
                 <span className="bg-accent/90 backdrop-blur-sm text-white text-[10px] md:text-xs font-bold px-4 py-1.5 rounded-full self-start shadow-lg shadow-accent/20">
                   LIMITED OFFER
                 </span>
-                <h2 className="text-white text-2xl md:text-4xl font-bold leading-tight max-w-[200px] md:max-w-[400px] drop-shadow-md">
+                <h2 className="text-white text-2xl md:text-4xl font-bold leading-tight max-w-50 md:max-w-100 drop-shadow-md">
                   Fresh from the farm! 20% Off Today - JannoFresh
                 </h2>
                 <button className="bg-white text-primary-dark font-bold text-xs md:text-sm px-8 md:px-10 py-3 md:py-4 rounded-2xl self-start transition-all hover:bg-primary-light active:scale-95 shadow-xl shadow-black/20">

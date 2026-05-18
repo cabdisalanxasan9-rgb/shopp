@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { findAuthUserById, mapAuthError, sanitizeUser, verifyToken } from '@/lib/server-auth';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 export async function GET(req: NextRequest) {
     try {

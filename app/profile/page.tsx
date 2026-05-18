@@ -16,6 +16,7 @@ export default function ProfilePage() {
     const { language } = usePreferences();
     const fileInputRef = React.useRef<HTMLInputElement | null>(null);
     const [avatarOverride, setAvatarOverride] = React.useState<string | null>(null);
+    const [avatarFailed, setAvatarFailed] = React.useState(false);
     const activeOrdersCount = orders.filter(order =>
         order.status === "In Progress" || order.status === "Processing" || order.status === "Confirmed" || order.status === "On the way"
     ).length;
@@ -29,8 +30,10 @@ export default function ProfilePage() {
         try {
             const saved = window.localStorage.getItem(avatarStorageKey);
             setAvatarOverride(saved || null);
+            setAvatarFailed(false);
         } catch {
             setAvatarOverride(null);
+            setAvatarFailed(false);
         }
     }, [avatarStorageKey]);
 
@@ -82,6 +85,12 @@ export default function ProfilePage() {
         avatar: "https://ui-avatars.com/api/?name=Guest&background=random"
     };
     const avatarSrc = avatarOverride || displayUser.avatar;
+    const avatarInitials = (displayUser.name || "Guest User")
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase())
+        .join("") || "GU";
 
     const profileSections = [
         {
@@ -124,11 +133,18 @@ export default function ProfilePage() {
             <div className="flex flex-col items-center gap-6 py-8 relative">
                 <div className="relative group">
                     <div className="w-36 h-36 rounded-full border-[6px] border-background premium-shadow overflow-hidden bg-card">
-                        <img
-                            src={avatarSrc}
-                            alt="Profile"
-                            className="w-full h-full object-cover transition-transform group-hover:scale-110"
-                        />
+                        {!avatarFailed ? (
+                            <img
+                                src={avatarSrc}
+                                alt="Profile"
+                                className="w-full h-full object-cover transition-transform group-hover:scale-110"
+                                onError={() => setAvatarFailed(true)}
+                            />
+                        ) : (
+                            <div className="w-full h-full bg-primary-light flex items-center justify-center text-primary text-4xl font-black uppercase">
+                                {avatarInitials}
+                            </div>
+                        )}
                     </div>
                     <input
                         ref={fileInputRef}

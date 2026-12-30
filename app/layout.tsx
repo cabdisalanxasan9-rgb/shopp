@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Outfit } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { OrderProvider } from "@/context/OrderContext";
@@ -8,8 +7,6 @@ import { AuthProvider as LegacyAuthProvider } from "@/context/AuthContext";
 import { PreferencesProvider } from "@/context/PreferencesContext";
 import { ProductsProvider } from "@/context/ProductsContext";
 import ProtectedShell from "@/components/ProtectedShell";
-
-const outfit = Outfit({ subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 
 export const metadata: Metadata = {
   title: "JannoFresh - Fresh from farm",
@@ -23,7 +20,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${outfit.className} bg-background min-h-screen text-foreground`}>
+      <body className="bg-background min-h-screen text-foreground">
         <PreferencesProvider>
           <CartProvider>
             <OrderProvider>

@@ -5,23 +5,32 @@ import { useRouter } from "next/navigation";
 import AdminGuard from "@/components/AdminGuard";
 import { useProducts } from "@/context/ProductsContext";
 import { Product } from "@/lib/products";
-import { Plus, Edit2, Trash2, Search, Package } from "lucide-react";
+import { Plus, Edit2, Trash2, Search, Package, RotateCcw } from "lucide-react";
 import SafeImage from "@/components/SafeImage";
 
 export default function AdminProductsPage() {
     const router = useRouter();
-    const { products, deleteProduct } = useProducts();
+    const { products, deleteProduct, resetToDefault, isLoading } = useProducts();
     const [searchTerm, setSearchTerm] = useState("");
     const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
+    const [showResetConfirm, setShowResetConfirm] = useState(false);
+    const [isResetting, setIsResetting] = useState(false);
 
     const filteredProducts = products.filter(product =>
         product.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         product.categoryId.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    const handleDelete = (id: string) => {
-        deleteProduct(id);
+    const handleDelete = async (id: string) => {
+        await deleteProduct(id);
         setShowDeleteConfirm(null);
+    };
+
+    const handleReset = async () => {
+        setIsResetting(true);
+        await resetToDefault();
+        setIsResetting(false);
+        setShowResetConfirm(false);
     };
 
     return (
@@ -33,13 +42,23 @@ export default function AdminProductsPage() {
                         <h1 className="text-2xl font-bold text-foreground">Products Management</h1>
                         <p className="text-sm text-subtitle">{products.length} total products</p>
                     </div>
-                    <button
-                        onClick={() => router.push("/admin/products/new")}
-                        className="px-6 py-3 bg-primary text-white rounded-xl font-semibold text-sm hover:bg-primary-dark transition-colors flex items-center gap-2"
-                    >
-                        <Plus size={20} />
-                        Add Product
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <button
+                            onClick={() => setShowResetConfirm(true)}
+                            className="px-4 py-3 bg-amber-50 text-amber-600 border border-amber-200 rounded-xl font-semibold text-sm hover:bg-amber-100 transition-colors flex items-center gap-2"
+                            title="Reset to default products"
+                        >
+                            <RotateCcw size={16} />
+                            Reset
+                        </button>
+                        <button
+                            onClick={() => router.push("/admin/products/new")}
+                            className="px-6 py-3 bg-primary text-white rounded-xl font-semibold text-sm hover:bg-primary-dark transition-colors flex items-center gap-2"
+                        >
+                            <Plus size={20} />
+                            Add Product
+                        </button>
+                    </div>
                 </header>
 
                 {/* Search */}
@@ -128,6 +147,40 @@ export default function AdminProductsPage() {
                                     className="flex-1 px-4 py-3 bg-red-500 text-white rounded-xl font-semibold text-sm hover:bg-red-600 transition-colors"
                                 >
                                     Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* Reset Confirmation Modal */}
+                {showResetConfirm && (
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                        <div className="bg-card rounded-2xl p-6 max-w-md w-full premium-shadow">
+                            <div className="flex items-center gap-3 mb-3">
+                                <div className="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center">
+                                    <RotateCcw size={20} className="text-amber-600" />
+                                </div>
+                                <h3 className="text-lg font-bold text-foreground">Reset All Products?</h3>
+                            </div>
+                            <p className="text-sm text-subtitle mb-6">
+                                Tani waxay tirtiri doontaa dhammaan alaabta hadda jirta oo ku soo celisaa <strong>15-ta alaab ee asalka</strong>. Sawiradaad soo gelisay waxay ka lumayaan. Ma hubtaa?
+                            </p>
+                            <div className="flex gap-3">
+                                <button
+                                    onClick={() => setShowResetConfirm(false)}
+                                    disabled={isResetting}
+                                    className="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-xl font-semibold text-sm hover:bg-gray-200 transition-colors disabled:opacity-50"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={handleReset}
+                                    disabled={isResetting}
+                                    className="flex-1 px-4 py-3 bg-amber-500 text-white rounded-xl font-semibold text-sm hover:bg-amber-600 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                                >
+                                    <RotateCcw size={16} className={isResetting ? "animate-spin" : ""} />
+                                    {isResetting ? "Resetting..." : "Yes, Reset"}
                                 </button>
                             </div>
                         </div>

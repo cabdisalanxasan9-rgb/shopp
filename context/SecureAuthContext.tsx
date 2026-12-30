@@ -151,9 +151,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     const isAdmin = () => {
-        // Only treat specific accounts as shop owners/admins.
         const email = authState.user?.email?.toLowerCase();
-        return email === "cabdalakh52@gmail.com";
+        const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
+        return Boolean(email && adminEmail && email === adminEmail);
     };
 
     const value: AuthContextType = {

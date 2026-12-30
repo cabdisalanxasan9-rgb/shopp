@@ -117,6 +117,9 @@ JWT_SECRET=your-super-secret-jwt-key-change-in-production
 JWT_EXPIRES_IN=7d
 NEXT_PUBLIC_API_URL=/api
 CORS_ORIGINS=http://localhost:3000
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=
+NEXT_PUBLIC_ADMIN_EMAIL=admin@example.com
 NODE_ENV=development
 ```
 
@@ -127,11 +130,17 @@ NODE_ENV=production
 NEXT_PUBLIC_API_URL=/api
 MONGODB_URI=mongodb+srv://<user>:<pass>@<cluster>/<db>
 JWT_SECRET=<long-random-secret>
+ADMIN_EMAIL=<admin-email>
+ADMIN_PASSWORD=<strong-random-password>
+NEXT_PUBLIC_ADMIN_EMAIL=<same-admin-email>
 ```
+
+`ADMIN_EMAIL` and `NEXT_PUBLIC_ADMIN_EMAIL` must match. The admin account is seeded only when `ADMIN_EMAIL` and an `ADMIN_PASSWORD` of at least 12 characters are configured.
 
 ### Vercel setup (single project)
 - Deploy this repository directly to Vercel.
 - Add environment variables in Vercel: `MONGODB_URI`, `JWT_SECRET`, optional `JWT_EXPIRES_IN`.
+- To seed the admin account, also add `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `NEXT_PUBLIC_ADMIN_EMAIL` (use the same email for both email variables).
 - Keep `NEXT_PUBLIC_API_URL=/api` so frontend calls internal Next API routes.
 
 ## 🌐 API Endpoints

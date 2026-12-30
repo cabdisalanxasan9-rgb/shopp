@@ -49,3 +49,30 @@ const userSchema = new mongoose.Schema({
 });
 
 export const User = mongoose.models.User || mongoose.model('User', userSchema);
+
+// Product Schema — image can be a URL path OR a base64 string stored directly in MongoDB
+const productSchema = new mongoose.Schema({
+    id: { type: String, required: true, unique: true },
+    categoryId: { type: String, required: true },
+    title: { type: String, required: true },
+    price: { type: Number, required: true },
+    unit: { type: String, required: true },
+    image: { type: String, required: true },   // Can be '/images/...' path OR 'data:image/...' base64
+    isFavorite: { type: Boolean, default: false },
+    description: { type: String },
+    tags: [{ type: String }],
+    features: [{
+        icon: { type: String },
+        label: { type: String },
+        value: { type: String }
+    }],
+    highlights: [{ type: String }],
+    benefits: [{
+        title: { type: String },
+        description: { type: String },
+        icon: { type: String }
+    }],
+    createdAt: { type: Date, default: Date.now }
+});
+
+export const Product = mongoose.models.Product || mongoose.model('Product', productSchema);

@@ -14,7 +14,19 @@ const nextConfig = {
                 port: '',
                 pathname: '/**',
             },
+            {
+                protocol: 'https',
+                hostname: 'i.ibb.co',
+                port: '',
+                pathname: '/**',
+            },
         ],
+    },
+    experimental: {
+        // Allow large base64 image payloads to be sent to API routes
+        serverActions: {
+            bodySizeLimit: '10mb',
+        },
     },
 };
 

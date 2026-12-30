@@ -2,56 +2,109 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { Product, initialProducts } from '@/lib/products';
+import Cookies from 'js-cookie';
 
-const PRODUCTS_STORAGE_KEY = 'jannofresh:products_v5';
-const LEGACY_PRODUCTS_STORAGE_KEYS = ['jannofresh:products_v4', 'jannofresh:products_v3'];
-
-const isLocalImagePath = (image?: string) => {
+const isValidImagePath = (image?: string) => {
     if (!image || typeof image !== 'string') return false;
-    return image.startsWith('/images/') || image.startsWith('data:image/');
+    return (
+        image.startsWith('/images/') ||
+        image.startsWith('data:image/') ||
+        image.startsWith('http://') ||
+        image.startsWith('https://') ||
+        image.startsWith('/uploads/')
+    );
 };
 
 const resolveFallbackImage = () => '/images/veg-tomato.jpg';
 
 const resolveProductImage = (image: string | undefined, fallback = resolveFallbackImage()) => {
-    if (isLocalImagePath(image)) return image as string;
+    if (isValidImagePath(image)) return image as string;
     return fallback;
 };
 
-const normalizeProducts = (savedProducts: Product[]): Product[] => {
-    const baseById = new Map(initialProducts.map((product) => [product.id, product]));
-    const savedById = new Map(savedProducts.map((product) => [product.id, product]));
-
-    const normalizedDefaults = initialProducts.map((defaultProduct) => {
-        const saved = savedById.get(defaultProduct.id);
-        if (!saved) return defaultProduct;
-
-        const resolvedImage = resolveProductImage(saved.image, defaultProduct.image);
-        return {
-            ...defaultProduct,
-            ...saved,
-            image: resolvedImage,
-        };
-    });
-
-    const customProducts = savedProducts.filter((product) => !baseById.has(product.id));
-    return [
-        ...normalizedDefaults,
-        ...customProducts.map((product) => ({
-            ...product,
-            image: resolveProductImage(product.image),
-        })),
-    ];
+const dataURLtoBlob = (dataurl: string): Blob => {
+    try {
+        const arr = dataurl.split(',');
+        const mimeMatch = arr[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+        const bstr = atob(arr[1]);
+        let n = bstr.length;
+        const u8arr = new Uint8Array(n);
+        while (n--) {
+            u8arr[n] = bstr.charCodeAt(n);
+        }
+        return new Blob([u8arr], { type: mime });
+    } catch (err) {
+        console.error('Failed to parse data URL to blob:', err);
+        return new Blob([], { type: 'image/jpeg' });
+    }
 };
+
+const compressImage = (base64Str: string, maxWidth = 600, maxHeight = 600, quality = 0.75): Promise<string> => {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        // Register handlers BEFORE setting img.src to prevent race conditions on fast loads/cache
+        img.onload = () => {
+            try {
+                const canvas = document.createElement('canvas');
+                let width = img.width;
+                let height = img.height;
+
+                if (width > height) {
+                    if (width > maxWidth) {
+                        height = Math.round((height * maxWidth) / width);
+                        width = maxWidth;
+                    }
+                } else {
+                    if (height > maxHeight) {
+                        width = Math.round((width * maxHeight) / height);
+                        height = maxHeight;
+                    }
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    reject(new Error('Could not prepare the product image for storage.'));
+                    return;
+                }
+
+                ctx.drawImage(img, 0, 0, width, height);
+                const compressed = canvas.toDataURL('image/jpeg', quality);
+                resolve(compressed);
+            } catch (err) {
+                reject(err);
+            }
+        };
+        img.onerror = () => {
+            reject(new Error('Could not read the selected product image.'));
+        };
+        img.src = base64Str;
+    });
+};
+
+// Compress images before storing them with the product in MongoDB.
+const uploadImageIfNeeded = async (image: string): Promise<string> => {
+    if (!image || !image.startsWith('data:image/')) {
+        return resolveProductImage(image);
+    }
+
+    return compressImage(image);
+};
+
 
 interface ProductsContextType {
     products: Product[];
-    addProduct: (product: Product) => void;
-    updateProduct: (id: string, product: Partial<Product>) => void;
-    deleteProduct: (id: string) => void;
+    addProduct: (product: Product) => Promise<void>;
+    updateProduct: (id: string, product: Partial<Product>) => Promise<void>;
+    deleteProduct: (id: string) => Promise<void>;
     getProductById: (id: string) => Product | undefined;
+    resetToDefault: () => Promise<void>;
     searchQuery: string;
     setSearchQuery: (query: string) => void;
+    isLoading: boolean;
 }
 
 const ProductsContext = createContext<ProductsContextType | undefined>(undefined);
@@ -59,72 +112,147 @@ const ProductsContext = createContext<ProductsContextType | undefined>(undefined
 export function ProductsProvider({ children }: { children: ReactNode }) {
     const [products, setProducts] = useState<Product[]>([]);
     const [searchQuery, setSearchQuery] = useState("");
+    const [isLoading, setIsLoading] = useState(true);
 
-    // Load products from localStorage (with migration) or use initial data
+    // Load products from MongoDB API on mount
     useEffect(() => {
-        try {
-            const currentSaved = localStorage.getItem(PRODUCTS_STORAGE_KEY);
-            if (currentSaved) {
-                const parsed = JSON.parse(currentSaved) as Product[];
-                const normalized = normalizeProducts(parsed);
-                setProducts(normalized);
-                localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(normalized));
-                return;
-            }
-
-            let legacyProducts: Product[] | null = null;
-            for (const legacyKey of LEGACY_PRODUCTS_STORAGE_KEYS) {
-                const legacyRaw = localStorage.getItem(legacyKey);
-                if (!legacyRaw) continue;
-
-                legacyProducts = JSON.parse(legacyRaw) as Product[];
-                break;
-            }
-
-            const resolvedProducts = legacyProducts ? normalizeProducts(legacyProducts) : initialProducts;
-            setProducts(resolvedProducts);
-            localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(resolvedProducts));
-
-            for (const legacyKey of LEGACY_PRODUCTS_STORAGE_KEYS) {
-                localStorage.removeItem(legacyKey);
-            }
-        } catch {
-            setProducts(initialProducts);
+        const loadProducts = async () => {
             try {
-                localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(initialProducts));
-            } catch {
-                // Ignore storage errors
+                setIsLoading(true);
+                const res = await fetch('/api/products');
+                if (res.ok) {
+                    const data = await res.json();
+                    setProducts(data.map((p: any) => ({
+                        ...p,
+                        image: resolveProductImage(p.image)
+                    })));
+                } else {
+                    setProducts(initialProducts);
+                }
+            } catch (err) {
+                console.error('Failed to fetch products from DB:', err);
+                setProducts(initialProducts);
+            } finally {
+                setIsLoading(false);
             }
-        }
+        };
+
+        loadProducts();
     }, []);
 
-    // Save to localStorage whenever products change
-    useEffect(() => {
+    const addProduct = async (product: Product) => {
         try {
-            localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
-        } catch {
-            // Ignore storage errors
+            // Upload base64 image if necessary
+            const imageUrl = await uploadImageIfNeeded(product.image);
+
+            const token = Cookies.get('token');
+            const res = await fetch('/api/products', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    ...product,
+                    image: imageUrl
+                })
+            });
+
+            if (!res.ok) {
+                throw new Error(`Could not save product (HTTP ${res.status}).`);
+            }
+
+            const newProduct = await res.json();
+            setProducts(prev => [
+                { ...newProduct, image: resolveProductImage(newProduct.image) },
+                ...prev
+            ]);
+        } catch (err) {
+            console.error('Error in addProduct:', err);
+            throw err;
         }
-    }, [products]);
-
-    const addProduct = (product: Product) => {
-        setProducts(prev => [...prev, { ...product, image: resolveProductImage(product.image) }]);
     };
 
-    const updateProduct = (id: string, updates: Partial<Product>) => {
-        setProducts(prev =>
-            prev.map(product =>
-                product.id === id ? { ...product, ...updates, image: resolveProductImage(updates.image ?? product.image, product.image) } : product
-            )
-        );
+    const updateProduct = async (id: string, updates: Partial<Product>) => {
+        try {
+            let imageUrl = updates.image;
+            if (imageUrl) {
+                imageUrl = await uploadImageIfNeeded(imageUrl);
+            }
+
+            const token = Cookies.get('token');
+            const res = await fetch(`/api/products/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    ...updates,
+                    ...(imageUrl ? { image: imageUrl } : {})
+                })
+            });
+
+            if (!res.ok) {
+                throw new Error(`Could not save product changes (HTTP ${res.status}).`);
+            }
+
+            const updated = await res.json();
+            setProducts(prev =>
+                prev.map(p => p.id === id ? { ...updated, image: resolveProductImage(updated.image) } : p)
+            );
+        } catch (err) {
+            console.error('Error in updateProduct:', err);
+            throw err;
+        }
     };
 
-    const deleteProduct = (id: string) => {
-        setProducts(prev => prev.filter(product => product.id !== id));
+    const deleteProduct = async (id: string) => {
+        try {
+            const token = Cookies.get('token');
+            const res = await fetch(`/api/products/${id}`, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (res.ok) {
+                setProducts(prev => prev.filter(p => p.id !== id));
+            } else {
+                console.error('Failed to delete product');
+            }
+        } catch (err) {
+            console.error('Error in deleteProduct:', err);
+        }
     };
 
     const getProductById = (id: string): Product | undefined => {
         return products.find(product => product.id === id);
+    };
+
+    const resetToDefault = async () => {
+        try {
+            setIsLoading(true);
+            const token = Cookies.get('token');
+            const res = await fetch('/api/products/reset', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setProducts(data.products.map((p: any) => ({
+                    ...p,
+                    image: resolveProductImage(p.image)
+                })));
+            } else {
+                console.error('Failed to reset products');
+            }
+        } catch (err) {
+            console.error('Error in resetToDefault:', err);
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -134,8 +262,10 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
             updateProduct,
             deleteProduct,
             getProductById,
+            resetToDefault,
             searchQuery,
-            setSearchQuery
+            setSearchQuery,
+            isLoading
         }}>
             {children}
         </ProductsContext.Provider>

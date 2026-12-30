@@ -153,8 +153,8 @@ export default function AdminDashboard() {
                                         <div className="flex items-center gap-4">
                                             <span className="font-bold text-sm text-primary">${order.total.toFixed(2)}</span>
                                             <span className={`px-3 py-1 rounded-full text-xs font-semibold ${order.status === "Delivered" ? "bg-green-100 text-green-700" :
-                                                    order.status === "Cancelled" ? "bg-red-100 text-red-700" :
-                                                        "bg-orange-100 text-orange-700"
+                                                order.status === "Cancelled" ? "bg-red-100 text-red-700" :
+                                                    "bg-orange-100 text-orange-700"
                                                 }`}>
                                                 {order.status}
                                             </span>

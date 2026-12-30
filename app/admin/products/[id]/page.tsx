@@ -20,6 +20,8 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
         image: "",
     });
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState("");
 
     useEffect(() => {
         const product = getProductById(id);
@@ -42,12 +44,21 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
         return Object.keys(newErrors).length === 0;
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!validateForm()) return;
+        if (!validateForm() || isSubmitting) return;
 
-        updateProduct(id, formData);
-        router.push("/admin/products");
+        setIsSubmitting(true);
+        setSubmitError("");
+        try {
+            await updateProduct(id, formData);
+            router.push("/admin/products");
+        } catch (err) {
+            console.error("Failed to update product:", err);
+            setSubmitError(err instanceof Error ? err.message : "Could not save the product. Please try again.");
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     if (!formData.title) {
@@ -175,12 +186,16 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
                     </div>
 
                     {/* Submit Button */}
+                    {submitError && (
+                        <p role="alert" className="text-sm text-red-600">{submitError}</p>
+                    )}
                     <button
                         type="submit"
-                        className="w-full h-14 bg-primary text-white rounded-2xl flex items-center justify-center gap-3 font-bold premium-shadow hover:bg-primary-dark transition-colors"
+                        disabled={isSubmitting}
+                        className={`w-full h-14 ${isSubmitting ? 'bg-primary/70 cursor-not-allowed' : 'bg-primary hover:bg-primary-dark'} text-white rounded-2xl flex items-center justify-center gap-3 font-bold premium-shadow transition-colors`}
                     >
-                        <Save size={20} />
-                        Update Product
+                        <Save size={20} className={isSubmitting ? "animate-pulse" : ""} />
+                        {isSubmitting ? "Updating..." : "Update Product"}
                     </button>
                 </form>
             </div>

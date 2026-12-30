@@ -109,12 +109,43 @@ userSchema.pre('save', async function (next) {
 
 export const User = models.User || model('User', userSchema);
 
+async function seedAdminUser() {
+    try {
+        const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+        const password = process.env.ADMIN_PASSWORD;
+        if (!email || !password) {
+            console.warn('Admin seeding skipped: set ADMIN_EMAIL and ADMIN_PASSWORD to enable it.');
+            return;
+        }
+
+        if (password.length < 12) {
+            throw new Error('ADMIN_PASSWORD must be at least 12 characters.');
+        }
+
+        const existing = await User.findOne({ email });
+        if (!existing) {
+            console.log('Seeding configured admin user.');
+            await User.create({
+                name: 'Shop Admin',
+                email,
+                password,
+            });
+            console.log('Admin user seeded successfully!');
+        }
+    } catch (err) {
+        console.error('Error seeding admin user:', err);
+    }
+}
+
 export async function connectToDatabase() {
     if (!mongoUri) {
         throw new Error('MONGODB_URI is not set');
     }
 
-    if (cache.conn) return cache.conn;
+    if (cache.conn) {
+        await seedAdminUser();
+        return cache.conn;
+    }
 
     if (!cache.promise) {
         cache.promise = mongoose.connect(mongoUri, {
@@ -124,6 +155,7 @@ export async function connectToDatabase() {
 
     try {
         cache.conn = await cache.promise;
+        await seedAdminUser();
         return cache.conn;
     } catch (error) {
         // Allow future retries instead of keeping a permanently rejected promise.

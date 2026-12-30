@@ -30,6 +30,8 @@ export default function NewProductPage() {
         ]
     });
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState("");
 
     const validateForm = () => {
         const newErrors: Record<string, string> = {};
@@ -43,27 +45,36 @@ export default function NewProductPage() {
         return Object.keys(newErrors).length === 0;
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!validateForm()) return;
+        if (!validateForm() || isSubmitting) return;
 
-        const newProduct: Product = {
-            id: `p${Date.now()}`,
-            title: formData.title!,
-            categoryId: formData.categoryId!,
-            price: formData.price!,
-            unit: formData.unit!,
-            image: formData.image!,
-            isFavorite: false,
-            description: formData.description || `Fresh and high-quality ${formData.title}.`,
-            tags: formData.tags || [],
-            features: formData.features || [],
-            highlights: formData.highlights?.filter(h => h.trim() !== "") || [],
-            benefits: formData.benefits?.filter(b => b.title.trim() !== "") || [],
-        };
+        setIsSubmitting(true);
+        setSubmitError("");
+        try {
+            const newProduct: Product = {
+                id: `p${Date.now()}`,
+                title: formData.title!,
+                categoryId: formData.categoryId!,
+                price: formData.price!,
+                unit: formData.unit!,
+                image: formData.image!,
+                isFavorite: false,
+                description: formData.description || `Fresh and high-quality ${formData.title}.`,
+                tags: formData.tags || [],
+                features: formData.features || [],
+                highlights: formData.highlights?.filter(h => h.trim() !== "") || [],
+                benefits: formData.benefits?.filter(b => b.title.trim() !== "") || [],
+            };
 
-        addProduct(newProduct);
-        router.push("/admin/products");
+            await addProduct(newProduct);
+            router.push("/admin/products");
+        } catch (err) {
+            console.error("Failed to add product:", err);
+            setSubmitError(err instanceof Error ? err.message : "Could not save the product. Please try again.");
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -230,12 +241,16 @@ export default function NewProductPage() {
                     </div>
 
                     {/* Submit Button */}
+                    {submitError && (
+                        <p role="alert" className="text-sm text-red-600">{submitError}</p>
+                    )}
                     <button
                         type="submit"
-                        className="w-full h-14 bg-primary text-white rounded-2xl flex items-center justify-center gap-3 font-bold premium-shadow hover:bg-primary-dark transition-colors"
+                        disabled={isSubmitting}
+                        className={`w-full h-14 ${isSubmitting ? 'bg-primary/70 cursor-not-allowed' : 'bg-primary hover:bg-primary-dark'} text-white rounded-2xl flex items-center justify-center gap-3 font-bold premium-shadow transition-colors`}
                     >
-                        <Save size={20} />
-                        Save Product
+                        <Save size={20} className={isSubmitting ? "animate-pulse" : ""} />
+                        {isSubmitting ? "Saving..." : "Save Product"}
                     </button>
                 </form>
             </div>
